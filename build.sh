@@ -3,3 +3,4 @@
 npm install
 npm t
 npm run build
+npm run deploy
