@@ -16,9 +16,11 @@
   "author": "Izumi Kawashima",
   "license": "MIT",
   "dependencies": {
-      "typescript": "^6.0.2",
-      "@types/jest": "^30.0.0",
-      "jest": "^30.3.0",
-      "ts-jest": "^29.4.9"
+    "typescript": "^6.0.2"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "jest": "^30.3.0",
+    "ts-jest": "^29.4.9"
   }
 }
