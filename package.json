@@ -1,9 +1,12 @@
 {
-  "name": "expsin",
-  "version": "0.0.0",
-  "description": "Exponential sine object",
-  "main": "index.js",
+  "name": "@xor/expsin",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -11,5 +14,8 @@
     "url": "git@git1.ogiqvo.com:git/expsin-js.git"
   },
   "author": "Izumi Kawashima",
-  "license": "ISC"
+  "license": "MIT",
+  "dependencies": {
+    "typescript": "^6.0.2"
+  }
 }
