@@ -1,23 +1,314 @@
 import './style.css'
-import typescriptLogo from './typescript.svg'
-import { setupCounter } from '../lib/main'
+import { ExpSin } from '../lib/ExpSin.ts'
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-  <div>
-    <a href="https://vite.dev" target="_blank">
-      <img src="/vite.svg" class="logo" alt="Vite logo" />
-    </a>
-    <a href="https://www.typescriptlang.org/" target="_blank">
-      <img src="${typescriptLogo}" class="logo vanilla" alt="TypeScript logo" />
-    </a>
-    <h1>Vite + TypeScript</h1>
-    <div class="card">
-      <button id="counter" type="button"></button>
+document.querySelector<HTMLDivElement>('#app')!.innerHTML = `    <h1>ExpSin Toy</h1>
+    <table style="float:left;">
+      <tr>
+      <th>Mass</th><th>m</th>
+      <td><input type="range" id="input_m_value" min="0" max="1" value="0.2" step="0.00001"></input></td>
+      <td id="m_value"></td>
+      <td>kg</td>
+      </tr>
+      <tr>
+      <th>Spring constant</th><th>k</th>
+      <td><input type="range" id="input_k_value" min="0" max="100" value="10" step="0.00001"></input></td>
+      <td id="k_value"></td>
+      <td>N/m</td>
+      </tr>
+      <tr>
+      <th>Propotional constant of resistance</th><th>b</th>
+      <td><input type="range" id="input_b_value" min="0" max="10" value="0.5" step="0.00001"></input></td>
+      <td id="b_value"></td>
+      <td>N s/m</td>
+      </tr>
+    </table>
+    
+    <table>
+      <tr><th>romega</th><td id="input_romega"></td></tr>
+      <tr><th>gamma</th><td id="input_gamma"></td></tr>
+      <tr><th>omega</th><td id="input_omega"></td></tr>
+    </table>
+    <textarea id="input_values">
+# t y min max
+0 0 -3 3
+0.76 1 -3 3
+1.2 0 -3 3
+</textarea>
+    <div>
+      <button id="apply_button">Apply</button>
     </div>
-    <p class="read-the-docs">
-      Click on the Vite and TypeScript logos to learn more
-    </p>
-  </div>
+    <table>
+      <thead>
+	<tr><th>t</th><th>y</th><th>c1</th><th>c2</th></tr>
+      </thead>
+      <tbody id="timetable"></tbody>
+    </table>
+    <input id="tmp_out" type="range" min="-10000" max="10000" orient="vertical" style="height:200px;"></input>
+    <svg id="chart_svg" style="width:90%;height:200px;background-color:#f9f9f9;">
+      <polyline id="expsin_polyline" fill="none" stroke="black"></polyline>
+      <g id="time_position">
+	<line fill="none" stroke="red" x1="0" y1="0" x2="0" y2="200"></line>
+      </g>
+    </svg>
+    <div>
+      <button id="0_button">0</button>
+      <button id="reverse_button">&lt;</button>
+      <button id="pause_button">||</button>
+      <button id="play_button">&gt;</button>
+      <span id="time"></span>
+    </div>
+    <div>
+      <table>
+	<tbody>
+	  <tr><th>y</th><td id="value_y"></td></tr>
+	  <tr><th>v</th><td id="value_v"></td></tr>
+	  <tr><th>a</th><td id="value_a"></td></tr>
+	</tbody>
+      </table>
+    </div>
 `
+// Exp-sin timeline
+const $timetable = document.getElementById('timetable');
+const $chartSvg = document.getElementById('chart_svg');
+const $expSinePolyline = document.getElementById('expsin_polyline');
+const $timePosition= document.getElementById('time_position');
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+const es0 = new ExpSin();
+
+// Input
+const $inputValues = document.getElementById('input_values');
+
+const commands = [];
+function rereadCommands(){
+    commands.length = 0;
+    
+    const inputValues = $inputValues.value;
+    const rows = inputValues.split("\n");
+    for(let i in rows){
+	const row = rows[i].trim();
+	if(row[0] === '#'){continue;}
+	if(row === ''){continue;}
+	const tokens = row.split(' ');
+	const t = tokens[0]*1;
+	const y = tokens[1]*1;
+	const minY = tokens[2]*1;
+	const maxY = tokens[3]*1;
+	commands.push([t,y,minY,maxY]);
+    }
+    commands.sort(function(a,b){return a[0]-b[0];});
+}
+
+function regenerateTimetable(){
+  // Temporary
+  es0.resetExpSins();
+  for(var i in commands){
+    const command = commands[i];
+    const t = command[0];
+    const y = command[1];
+    es0.appendExpSin(t,y);
+  }
+  generateTimetable();
+}
+
+var $applyButton = document.getElementById('apply_button');
+$applyButton.addEventListener('mousedown',function(){
+    rereadCommands();
+    regenerateTimetable();
+});
+
+function removeAllChildrenFromDomElement(el){
+    while(el.firstChild){ el.firstChild.remove(); }
+}
+
+// Timetable
+
+function generateTimetable(){
+  removeAllChildrenFromDomElement($timetable);
+  const expSinDelimiters = es0.expSinDelimiters;
+  const expSinCoeffs = es0.expSinCoeffs;
+    for(var i = 0;i < expSinDelimiters.length;i++){
+	const expSinDelimiter = expSinDelimiters[i];
+	const expSinCoeff = expSinCoeffs[i];
+	const t = expSinDelimiter.t;
+	const y = expSinDelimiter.y;
+
+	const tr = document.createElement('tr');
+	$timetable.appendChild(tr);
+
+	const ttd = document.createElement('td');
+	ttd.innerText = t;
+	tr.appendChild(ttd);
+
+	const ytd = document.createElement('td');
+      ytd.innerText = y;
+      tr.appendChild(ytd);
+      
+      const escf = [
+	expSinCoeff.t,
+	expSinCoeff.y,
+	expSinCoeff.c1,
+	expSinCoeff.c2,
+      ];
+      for(let j = 0;j < expSinCoeff.length;j++){
+	const td = document.createElement('td');
+	td.innerText = expSinCoeff[j];
+	tr.appendChild(td);
+      }
+    }
+    redrawSvgExpSinePolyline();
+}
+
+// Chart
+
+var CHART_SAMPLE_COUNT = 500;
+var DURATION_SECONDS = 5;
+
+var MIN_Y = 0;
+var MAX_Y = 5;
+
+function redrawSvgExpSinePolyline(){
+    var svgWidth = $chartSvg.clientWidth;
+    var svgHeight = $chartSvg.clientHeight;
+    var viewBox = '0,0,'+svgWidth+','+svgHeight;
+    $chartSvg.setAttribute('viewBox',viewBox);
+    var polylineSvgPoints = [];
+    for(var i = 0;i < CHART_SAMPLE_COUNT;i++){
+	var t = i/CHART_SAMPLE_COUNT*DURATION_SECONDS;
+	var yva = es0.outValuesAtT(t);
+      var y = yva.y;
+	var yRate = (y-MIN_Y)/(MAX_Y-MIN_Y);
+	var fixedY = (-yRate*0.5+0.5)*svgHeight;
+	var fixedT = t*svgWidth/DURATION_SECONDS;
+	polylineSvgPoints.push(fixedT+','+fixedY);
+    }
+    var polylineSvgCmd = polylineSvgPoints.join(' ');
+    $expSinePolyline.setAttribute('points',polylineSvgCmd);
+}
+
+function redrawSvgTimePosition(t){
+    var svgWidth = $chartSvg.clientWidth;
+    var svgHeight = $chartSvg.clientHeight;
+
+    var tRate = t/DURATION_SECONDS;
+    var transform = 'translate('+tRate*svgWidth+' 0)';
+    $timePosition.setAttribute('transform',transform);
+}
+
+// https://stackoverflow.com/questions/10298658/mouse-position-inside-autoscaled-svg
+var pt = $chartSvg.createSVGPoint();
+$chartSvg.addEventListener('mousemove',function(e){
+    var svgWidth = $chartSvg.clientWidth;
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    var loc = pt.matrixTransform($chartSvg.getScreenCTM().inverse());
+    var t = loc.x/svgWidth*DURATION_SECONDS;
+    
+    baseMs = t*1000;
+    startRealMs = Date.now();
+    tick();
+});
+
+// Clock
+
+var $0button = document.getElementById('0_button');
+var $reverseButton = document.getElementById('reverse_button');
+var $pauseButton = document.getElementById('pause_button');
+var $playButton = document.getElementById('play_button');
+var $time = document.getElementById('time');
+
+var clockDeltaMilliseconds = 0;
+var timeScale = 0;
+var startRealMs = null;
+var baseMs = null;
+var clockIntervalId = -1;
+
+function startClock(newTimeScale){
+    if(timeScale !== 0){stopClock();}
+    clockIntervalId = setInterval(tick,20);
+    startRealMs = Date.now();
+    timeScale = newTimeScale;
+}
+function stopClock(){
+    var realMs = Date.now();
+    var msDelta = realMs-startRealMs;
+    baseMs = baseMs+msDelta*timeScale;
+    startRealMs = realMs;
+    timeScale = 0;
+    clearInterval(clockIntervalId);
+}
+var timeInnerDate = new Date();
+var prevT = 0;
+var $tmpOut = document.getElementById('tmp_out');
+
+function tick(){
+    var realMs = Date.now();
+    var msDelta = realMs-startRealMs;
+    var fixedDate = baseMs+msDelta*timeScale;
+//    timeInnerDate.setTime(fixedDate);
+    //    $time.innerText = timeInnerDate.toISOString();
+    var t = fixedDate/1000;
+    $time.innerText = t;
+
+    var yva = es0.outValuesAtT(t);
+    var y = yva.y;
+    var yRate = (y-MIN_Y)/(MAX_Y-MIN_Y);
+    $tmpOut.value = yRate*10000;
+
+    prevT = t;
+
+    var v = yva.v;
+    var a = yva.a;
+    $valueY.innerText = y;
+    $valueV.innerText = v;
+    $valueA.innerText = a;
+
+    redrawSvgTimePosition(t);
+}
+
+$0button.addEventListener('mousedown',function(){
+    baseMs = 0;
+    startRealMs = Date.now();
+    tick();
+});
+$playButton.addEventListener('mousedown',function(){
+    startClock(1);
+    tick();
+});
+$reverseButton.addEventListener('mousedown',function(){
+    startClock(-1);
+    tick();
+});
+$pauseButton.addEventListener('mousedown',function(){
+    stopClock();
+    tick();
+});
+
+var $inputMValue = document.getElementById('input_m_value');
+var $inputKValue = document.getElementById('input_k_value');
+var $inputBValue = document.getElementById('input_b_value');
+
+var $mValue = document.getElementById('m_value');
+var $kValue = document.getElementById('k_value');
+var $bValue = document.getElementById('b_value');
+var $valueY = document.getElementById('value_y');
+var $valueV = document.getElementById('value_v');
+var $valueA = document.getElementById('value_a');
+
+function generateOmegaGamma(){
+  var m = $inputMValue.value;
+  var k = $inputKValue.value;
+  var b = $inputBValue.value;
+
+  $mValue.innerText = m;
+  $kValue.innerText = k;
+  $bValue.innerText = b;
+
+  es0.generateOmegaGamma(m,k,b,0);
+
+  regenerateTimetable();
+}
+
+$inputMValue.addEventListener('input',generateOmegaGamma);
+$inputKValue.addEventListener('input',generateOmegaGamma);
+$inputBValue.addEventListener('input',generateOmegaGamma);
+generateOmegaGamma();
