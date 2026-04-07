@@ -1,15 +1,26 @@
 {
-  "name": "expsin",
+  "name": "expsin-js",
+  "private": true,
   "version": "0.0.0",
-  "description": "Exponential sine object",
-  "main": "index.js",
+  "type": "module",
+  "files": [
+    "dist",
+    "index.d.ts"
+  ],
+  "main": "./dist/counter.umd.cjs",
+  "module": "./dist/counter.js",
+  "types": "./index.d.ts",
+  "exports": {
+    "types": "./index.d.ts",
+    "import": "./dist/counter.js",
+    "require": "./dist/counter.umd.cjs"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "tsc && vite build"
   },
-  "repository": {
-    "type": "git",
-    "url": "git@git1.ogiqvo.com:git/expsin-js.git"
-  },
-  "author": "Izumi Kawashima",
-  "license": "ISC"
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1"
+  }
 }
