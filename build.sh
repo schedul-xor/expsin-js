@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+
+npm install
+pnpm build
+npm publish

@@ -78,6 +78,10 @@ const es0 = new ExpSin();
 // Input
 const $inputValues = document.getElementById('input_values');
 
+var $inputROmega = document.getElementById('input_romega');
+var $inputGamma = document.getElementById('input_gamma'); // Damping rate
+var $inputOmega = document.getElementById('input_omega'); // Angular frequency of damped oscillation
+
 const commands = [];
 function rereadCommands(){
     commands.length = 0;
@@ -126,36 +130,34 @@ function generateTimetable(){
   removeAllChildrenFromDomElement($timetable);
   const expSinDelimiters = es0.expSinDelimiters;
   const expSinCoeffs = es0.expSinCoeffs;
-    for(var i = 0;i < expSinDelimiters.length;i++){
-	const expSinDelimiter = expSinDelimiters[i];
-	const expSinCoeff = expSinCoeffs[i];
-	const t = expSinDelimiter.t;
-	const y = expSinDelimiter.y;
-
-	const tr = document.createElement('tr');
-	$timetable.appendChild(tr);
-
-	const ttd = document.createElement('td');
-	ttd.innerText = t;
-	tr.appendChild(ttd);
-
-	const ytd = document.createElement('td');
-      ytd.innerText = y;
-      tr.appendChild(ytd);
-      
-      const escf = [
-	expSinCoeff.t,
-	expSinCoeff.y,
-	expSinCoeff.c1,
-	expSinCoeff.c2,
-      ];
-      for(let j = 0;j < expSinCoeff.length;j++){
-	const td = document.createElement('td');
-	td.innerText = expSinCoeff[j];
-	tr.appendChild(td);
-      }
+  for(var i = 0;i < expSinDelimiters.length;i++){
+    const expSinDelimiter = expSinDelimiters[i];
+    const expSinCoeff = expSinCoeffs[i];
+    const t = expSinDelimiter.t;
+    const y = expSinDelimiter.y;
+    
+    const tr = document.createElement('tr');
+    $timetable.appendChild(tr);
+    
+    const ttd = document.createElement('td');
+    ttd.innerText = t;
+    tr.appendChild(ttd);
+    
+    const ytd = document.createElement('td');
+    ytd.innerText = y;
+    tr.appendChild(ytd);
+    
+    const escf = [
+      expSinCoeff.A,
+      expSinCoeff.omega,
+    ];
+    for(let j = 0;j < escf.length;j++){
+      const td = document.createElement('td');
+      td.innerText = escf[j];
+      tr.appendChild(td);
     }
-    redrawSvgExpSinePolyline();
+  }
+  redrawSvgExpSinePolyline();
 }
 
 // Chart
@@ -167,22 +169,22 @@ var MIN_Y = 0;
 var MAX_Y = 5;
 
 function redrawSvgExpSinePolyline(){
-    var svgWidth = $chartSvg.clientWidth;
-    var svgHeight = $chartSvg.clientHeight;
-    var viewBox = '0,0,'+svgWidth+','+svgHeight;
-    $chartSvg.setAttribute('viewBox',viewBox);
-    var polylineSvgPoints = [];
-    for(var i = 0;i < CHART_SAMPLE_COUNT;i++){
-	var t = i/CHART_SAMPLE_COUNT*DURATION_SECONDS;
-	var yva = es0.outValuesAtT(t);
-      var y = yva.y;
-	var yRate = (y-MIN_Y)/(MAX_Y-MIN_Y);
-	var fixedY = (-yRate*0.5+0.5)*svgHeight;
-	var fixedT = t*svgWidth/DURATION_SECONDS;
-	polylineSvgPoints.push(fixedT+','+fixedY);
-    }
-    var polylineSvgCmd = polylineSvgPoints.join(' ');
-    $expSinePolyline.setAttribute('points',polylineSvgCmd);
+  var svgWidth = $chartSvg.clientWidth;
+  var svgHeight = $chartSvg.clientHeight;
+  var viewBox = '0,0,'+svgWidth+','+svgHeight;
+  $chartSvg.setAttribute('viewBox',viewBox);
+  var polylineSvgPoints = [];
+  for(var i = 0;i < CHART_SAMPLE_COUNT;i++){
+    var t = i/CHART_SAMPLE_COUNT*DURATION_SECONDS;
+    var yva = es0.outValuesAtT(t);
+    var y = yva.y;
+    var yRate = (y-MIN_Y)/(MAX_Y-MIN_Y);
+    var fixedY = (-yRate*0.5+0.5)*svgHeight;
+    var fixedT = t*svgWidth/DURATION_SECONDS;
+    polylineSvgPoints.push(fixedT+','+fixedY);
+  }
+  var polylineSvgCmd = polylineSvgPoints.join(' ');
+  $expSinePolyline.setAttribute('points',polylineSvgCmd);
 }
 
 function redrawSvgTimePosition(t){
@@ -304,6 +306,10 @@ function generateOmegaGamma(){
   $bValue.innerText = b;
 
   es0.generateOmegaGamma(m,k,b,0);
+
+  $inputGamma.innerText = es0.gmm;
+  $inputOmega.innerText = es0.omega;
+  $inputROmega.innerText = es0.romega;
 
   regenerateTimetable();
 }

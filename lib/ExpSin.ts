@@ -14,35 +14,35 @@ export interface OutValuesAtT {
 }
 
 export class ExpSin{
-  private inputOmega:number;
-  private inputROmega:number;
-  private inputGamma:number;
+  private __inputOmega:number;
+  private __inputROmega:number;
+  private __inputGamma:number;
 
   private m:number;
   private k:number;
   private b:number;
 
-  private initialY:number;
-  private expSinDelimiters: ESDelimiter[]; // Example: [[t0,y0],[t1,y1]] => 2 segments, [t0,t1) and [t1,\infty]
-  private expSinCoeffs: ESCoeff[]; // [A,\omega] // f(t) = x0 + A exp(-\gamma t) cos(\omega t + t_0)
+  private __initialY:number;
+  private __expSinDelimiters: ESDelimiter[]; // Example: [[t0,y0],[t1,y1]] => 2 segments, [t0,t1) and [t1,\infty]
+  private __expSinCoeffs: ESCoeff[]; // [A,\omega] // f(t) = x0 + A exp(-\gamma t) cos(\omega t + t_0)
 
   constructor(){
-    this.expSinDelimiters = [];
-    this.expSinCoeffs = [];
+    this.__expSinDelimiters = [];
+    this.__expSinCoeffs = [];
   }
 
   generateOmegaGamma(m:number,k:number,b:number,initialY:number){
     this.m = m;
     this.k = k;
     this.b = b;
-    this.initialY = initialY;
-    this.expSinDelimiters = [];
-    this.expSinCoeffs = [];
+    this.__initialY = initialY;
+    this.__expSinDelimiters = [];
+    this.__expSinCoeffs = [];
     
     const gmm = b/(2*m);
     const omega0 = Math.sqrt(k/m);
     const romega = gmm/omega0; // Ratio of damping rate to angular frequency
-    this.inputROmega = romega;
+    this.__inputROmega = romega;
     let omega;
     if(romega < 1){
       omega = omega0*Math.sqrt(1-romega*romega); 
@@ -51,8 +51,8 @@ export class ExpSin{
     }else{
       omega = 0;
     }
-    this.inputOmega = omega;
-    this.inputGamma = gmm;
+    this.__inputOmega = omega;
+    this.__inputGamma = gmm;
   }
   
   __delimiter2t(xt:ESDelimiter):number{
@@ -93,9 +93,9 @@ export class ExpSin{
    */
   __generateExpSinCoeffs(y0:number,v0:number):ESCoeff{
     let c1,c2; // Characteristic time
-    const romega = this.inputROmega;
-    let omega = this.inputOmega;
-    const gmm = this.inputGamma;
+    const romega = this.__inputROmega;
+    let omega = this.__inputOmega;
+    const gmm = this.__inputGamma;
     if(romega < 1){
       const w1 = (y0*gmm+v0)/omega;
       c1 = Math.sqrt(y0*y0+w1*w1);
@@ -115,54 +115,66 @@ export class ExpSin{
   }
 
   resetExpSins(){
-    this.expSinCoeffs.length = 0;
-    this.expSinDelimiters.length = 0;
+    this.__expSinCoeffs.length = 0;
+    this.__expSinDelimiters.length = 0;
   }
 
   appendExpSin(t:number,newY:number){
     var v0 = 0;
     var lastY = t;
-    if(this.expSinDelimiters.length === 0){
+    if(this.__expSinDelimiters.length === 0){
       v0 = 0;
-      lastY = this.initialY;
+      lastY = this.__initialY;
     }else{
-	var idx = this.__delimiterIndex(this.expSinDelimiters,t,this.__delimiter2t);
+	let idx = this.__delimiterIndex(this.__expSinDelimiters,t,this.__delimiter2t);
 	if(idx < 0){
 	    idx = -idx-1;
 	}
-	this.expSinCoeffs.length = idx;
-	this.expSinDelimiters.length = idx;
+	this.__expSinCoeffs.length = idx;
+	this.__expSinDelimiters.length = idx;
 
-	var yva = this.outValuesAtT(t);
+	const yva = this.outValuesAtT(t);
 	lastY = yva.y-newY;
 	v0 = yva.v;
     }
 
-    var coeffs = this.__generateExpSinCoeffs(lastY,v0);
-    this.expSinCoeffs.push(coeffs);
-    this.expSinDelimiters.push({t:t,y:newY});
+    const coeffs = this.__generateExpSinCoeffs(lastY,v0);
+    this.__expSinCoeffs.push(coeffs);
+    this.__expSinDelimiters.push({t:t,y:newY});
   }
 
   get expSinCoeffs():ESCoeff[]{
-    return this.expSinCoeffs;
+    return this.__expSinCoeffs;
   }
 
   get expSinDelimiters(): ESDelimiter[]{
-    return this.expSinDelimiters;
-}
+    return this.__expSinDelimiters;
+  }
+
+  get omega():number{
+    return this.__inputOmega;
+  }
+
+  get romega():number{
+    return this.__inputROmega;
+  }
+
+  get gmm():number{
+    return this.__inputGamma;
+  }
   
   outValuesAtT(t:number):OutValuesAtT|null{
-    let idx = this.__delimiterIndex(this.expSinDelimiters,t,this.__delimiter2t);
+    let idx = this.__delimiterIndex(this.__expSinDelimiters,t,this.__delimiter2t);
     if(idx < 0){idx = -idx-2;}
-    const coeff:ESCoeff|undefined = this.expSinCoeffs[idx];
+    const coeff:ESCoeff|undefined = this.__expSinCoeffs[idx];
     if(coeff === undefined){return null;}
-    const delimiter:ESDelimiter|undefined = this.expSinDelimiters[idx];
+    const delimiter:ESDelimiter|undefined = this.__expSinDelimiters[idx];
     if(delimiter === undefined){return null;}
     const t0 = delimiter.t;
     const y0 = delimiter.y;
-    const romega = this.inputROmega;
-    const omega = this.inputOmega;
-    const gmm = this.inputGamma;
+    const romega = this.__inputROmega;
+    const omega = this.__inputOmega;
+    const gmm = this.__inputGamma;
     const c1 = coeff.A;
     const c2 = coeff.omega;
 
