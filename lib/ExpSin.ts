@@ -27,6 +27,15 @@ export class ExpSin{
   private __expSinCoeffs: ESCoeff[]; // [A,\omega] // f(t) = x0 + A exp(-\gamma t) cos(\omega t + t_0)
 
   constructor(){
+    this.m = 0;
+    this.k = 0;
+    this.b = 0;
+
+    this.__inputOmega = 0;
+    this.__inputROmega = 0;
+    this.__inputGamma = 0;
+    
+    this.__initialY = 0;
     this.__expSinDelimiters = [];
     this.__expSinCoeffs = [];
   }

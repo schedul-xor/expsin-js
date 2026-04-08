@@ -69,18 +69,18 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `    <h1>ExpSin Toy<
 `
 // Exp-sin timeline
 const $timetable = document.getElementById('timetable');
-const $chartSvg = document.getElementById('chart_svg');
+const $chartSvg = <SVGSVGElement>document.getElementById('chart_svg');
 const $expSinePolyline = document.getElementById('expsin_polyline');
 const $timePosition= document.getElementById('time_position');
 
 const es0 = new ExpSin();
 
 // Input
-const $inputValues = document.getElementById('input_values');
+const $inputValues = <HTMLInputElement>document.getElementById('input_values');
 
-var $inputROmega = document.getElementById('input_romega');
-var $inputGamma = document.getElementById('input_gamma'); // Damping rate
-var $inputOmega = document.getElementById('input_omega'); // Angular frequency of damped oscillation
+const $inputROmega = document.getElementById('input_romega');
+const $inputGamma = document.getElementById('input_gamma'); // Damping rate
+const $inputOmega = document.getElementById('input_omega'); // Angular frequency of damped oscillation
 
 const commands = [];
 function rereadCommands(){
@@ -93,10 +93,10 @@ function rereadCommands(){
 	if(row[0] === '#'){continue;}
 	if(row === ''){continue;}
 	const tokens = row.split(' ');
-	const t = tokens[0]*1;
-	const y = tokens[1]*1;
-	const minY = tokens[2]*1;
-	const maxY = tokens[3]*1;
+      const t = Number(tokens[0]);
+      const y = Number(tokens[1]);
+      const minY = Number(tokens[2]);
+      const maxY = Number(tokens[3]);
 	commands.push([t,y,minY,maxY]);
     }
     commands.sort(function(a,b){return a[0]-b[0];});
@@ -140,11 +140,11 @@ function generateTimetable(){
     $timetable.appendChild(tr);
     
     const ttd = document.createElement('td');
-    ttd.innerText = t;
+    ttd.innerText = t+'';
     tr.appendChild(ttd);
     
     const ytd = document.createElement('td');
-    ytd.innerText = y;
+    ytd.innerText = y+'';
     tr.appendChild(ytd);
     
     const escf = [
@@ -153,7 +153,7 @@ function generateTimetable(){
     ];
     for(let j = 0;j < escf.length;j++){
       const td = document.createElement('td');
-      td.innerText = escf[j];
+      td.innerText = escf[j]+'';
       tr.appendChild(td);
     }
   }
@@ -162,18 +162,18 @@ function generateTimetable(){
 
 // Chart
 
-var CHART_SAMPLE_COUNT = 500;
-var DURATION_SECONDS = 5;
+const CHART_SAMPLE_COUNT = 500;
+const DURATION_SECONDS = 5;
 
-var MIN_Y = 0;
-var MAX_Y = 5;
+const MIN_Y = 0;
+const MAX_Y = 5;
 
 function redrawSvgExpSinePolyline(){
-  var svgWidth = $chartSvg.clientWidth;
-  var svgHeight = $chartSvg.clientHeight;
-  var viewBox = '0,0,'+svgWidth+','+svgHeight;
+  const svgWidth = $chartSvg.clientWidth;
+  const svgHeight = $chartSvg.clientHeight;
+  const viewBox = '0,0,'+svgWidth+','+svgHeight;
   $chartSvg.setAttribute('viewBox',viewBox);
-  var polylineSvgPoints = [];
+  const polylineSvgPoints = [];
   for(var i = 0;i < CHART_SAMPLE_COUNT;i++){
     var t = i/CHART_SAMPLE_COUNT*DURATION_SECONDS;
     var yva = es0.outValuesAtT(t);
@@ -188,11 +188,10 @@ function redrawSvgExpSinePolyline(){
 }
 
 function redrawSvgTimePosition(t){
-    var svgWidth = $chartSvg.clientWidth;
-    var svgHeight = $chartSvg.clientHeight;
+    const svgWidth = $chartSvg.clientWidth;
 
-    var tRate = t/DURATION_SECONDS;
-    var transform = 'translate('+tRate*svgWidth+' 0)';
+    const tRate = t/DURATION_SECONDS;
+    const transform = 'translate('+tRate*svgWidth+' 0)';
     $timePosition.setAttribute('transform',transform);
 }
 
@@ -218,9 +217,8 @@ var $pauseButton = document.getElementById('pause_button');
 var $playButton = document.getElementById('play_button');
 var $time = document.getElementById('time');
 
-var clockDeltaMilliseconds = 0;
 var timeScale = 0;
-var startRealMs = null;
+let startRealMs:number|null = null;
 var baseMs = null;
 var clockIntervalId = -1;
 
@@ -238,31 +236,25 @@ function stopClock(){
     timeScale = 0;
     clearInterval(clockIntervalId);
 }
-var timeInnerDate = new Date();
-var prevT = 0;
-var $tmpOut = document.getElementById('tmp_out');
+var $tmpOut = <HTMLInputElement>document.getElementById('tmp_out');
 
 function tick(){
     var realMs = Date.now();
     var msDelta = realMs-startRealMs;
     var fixedDate = baseMs+msDelta*timeScale;
-//    timeInnerDate.setTime(fixedDate);
-    //    $time.innerText = timeInnerDate.toISOString();
     var t = fixedDate/1000;
-    $time.innerText = t;
+    $time.innerText = t+'';
 
     var yva = es0.outValuesAtT(t);
     var y = yva.y;
     var yRate = (y-MIN_Y)/(MAX_Y-MIN_Y);
-    $tmpOut.value = yRate*10000;
-
-    prevT = t;
+    $tmpOut.value = yRate*10000+'';
 
     var v = yva.v;
     var a = yva.a;
-    $valueY.innerText = y;
-    $valueV.innerText = v;
-    $valueA.innerText = a;
+    $valueY.innerText = y+'';
+    $valueV.innerText = v+'';
+    $valueA.innerText = a+'';
 
     redrawSvgTimePosition(t);
 }
@@ -285,9 +277,9 @@ $pauseButton.addEventListener('mousedown',function(){
     tick();
 });
 
-var $inputMValue = document.getElementById('input_m_value');
-var $inputKValue = document.getElementById('input_k_value');
-var $inputBValue = document.getElementById('input_b_value');
+var $inputMValue = <HTMLInputElement>document.getElementById('input_m_value');
+var $inputKValue = <HTMLInputElement>document.getElementById('input_k_value');
+var $inputBValue = <HTMLInputElement>document.getElementById('input_b_value');
 
 var $mValue = document.getElementById('m_value');
 var $kValue = document.getElementById('k_value');
@@ -297,19 +289,18 @@ var $valueV = document.getElementById('value_v');
 var $valueA = document.getElementById('value_a');
 
 function generateOmegaGamma(){
-  var m = $inputMValue.value;
-  var k = $inputKValue.value;
-  var b = $inputBValue.value;
-
-  $mValue.innerText = m;
-  $kValue.innerText = k;
-  $bValue.innerText = b;
+  var m = Number($inputMValue.value);
+  var k = Number($inputKValue.value);
+  var b = Number($inputBValue.value);
 
   es0.generateOmegaGamma(m,k,b,0);
 
-  $inputGamma.innerText = es0.gmm;
-  $inputOmega.innerText = es0.omega;
-  $inputROmega.innerText = es0.romega;
+  $inputGamma.innerText = es0.gmm+'';
+  $inputOmega.innerText = es0.omega+'';
+  $inputROmega.innerText = es0.romega+'';
+  $mValue.innerText = m+'';
+  $kValue.innerText = k+'';
+  $bValue.innerText = b+'';
 
   regenerateTimetable();
 }
