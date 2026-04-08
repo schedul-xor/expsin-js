@@ -224,7 +224,7 @@ var clockIntervalId = -1;
 
 function startClock(newTimeScale){
     if(timeScale !== 0){stopClock();}
-    clockIntervalId = setInterval(tick,20);
+    clockIntervalId = window.setInterval(tick,20);
     startRealMs = Date.now();
     timeScale = newTimeScale;
 }
