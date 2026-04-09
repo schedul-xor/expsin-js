@@ -69,7 +69,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `    <h1>ExpSin Toy<
 `
 // Exp-sin timeline
 const $timetable = document.getElementById('timetable');
-const $chartSvg = <SVGSVGElement>document.getElementById('chart_svg');
+const $chartSvg = <SVGSVGElement>(<unknown>document.getElementById('chart_svg'));
 const $expSinePolyline = document.getElementById('expsin_polyline');
 const $timePosition= document.getElementById('time_position');
 
