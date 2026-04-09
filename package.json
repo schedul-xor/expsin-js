@@ -9,7 +9,7 @@
     "packageManager":"pnpm@8.12.1",
     "repository":{
 	"type":"git",
-	"url":"https://github.com/schedul-xor/expsin-js.git"
+	"url":"git://github.com/schedul-xor/expsin-js.git"
     },
     "type": "module",
     "files": [
