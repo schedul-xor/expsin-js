@@ -2,4 +2,4 @@
 
 npm install
 pnpm build
-npm publish
+#npm publish
